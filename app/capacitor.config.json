@@ -9,5 +9,15 @@
   },
   "android": {
     "allowMixedContent": false
+  },
+  "plugins": {
+    "BackgroundRunner": {
+      "label": "ru.markbinon.raspisanie.replacements",
+      "src": "runners/replacements.js",
+      "event": "checkReplacements",
+      "repeat": true,
+      "interval": 15,
+      "autoStart": true
+    }
   }
 }
