@@ -77,6 +77,11 @@ jobs:
         working-directory: app
         run: npx cap add android
 
+      # Фоновая проверка замен при закрытом приложении (Background Runner): плагину нужна его библиотека движка
+      # в репозиториях Gradle. Папка android создаётся заново при каждой сборке, поэтому правим её здесь.
+      - name: Background Runner for Android
+        run: python3 app/patch-background-runner.py app/android/app/build.gradle
+
       # Системная заставка Android по умолчанию показывает иконку на фоне, пока грузится сайт.
       # Оставляем только однотонный фон: дальше сразу идёт анимация входа из самого сайта.
       - name: Plain native splash
