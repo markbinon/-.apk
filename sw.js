@@ -1,5 +1,3 @@
-/* Service worker «Расписания»: офлайн-оболочка и последние загруженные замены.
-   Чтобы принудительно сбросить кэш у всех, поменяйте номер в CACHE. */
 const CACHE = 'raspisanie-v1';
 const SHELL = [
   './',
@@ -25,7 +23,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Страница: сначала сеть (чтобы обновления сайта приходили сразу), при обрыве или медленной сети — копия из кэша.
 async function navigate(request) {
   const cache = await caches.open(CACHE);
   try {
@@ -40,7 +37,6 @@ async function navigate(request) {
   }
 }
 
-// Замены: сначала сеть, без интернета — последние успешно загруженные.
 async function replacements(request) {
   const cache = await caches.open(CACHE);
   try {
@@ -54,7 +50,6 @@ async function replacements(request) {
   }
 }
 
-// Остальные файлы сайта: отдаём из кэша и тихо обновляем в фоне.
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request);
@@ -73,7 +68,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(replacements(request));
     return;
   }
-  // Уведомление о техработах всегда берём свежим, старое из кэша показывать нельзя.
   if (url.pathname.includes('/api/')) return;
   if (url.origin !== self.location.origin) return;
 

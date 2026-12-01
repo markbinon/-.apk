@@ -115,8 +115,6 @@ function authed(req) {
   return Boolean(p) && req.headers['x-admin-password'] === p;
 }
 
-// Разрешаем читать данные из мобильного приложения (его адрес отличается от адреса сайта).
-// Запись (POST) по-прежнему только с паролем и только с самого сайта.
 function cors(req, res) {
   if (req.method === 'GET' || req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Origin', '*');

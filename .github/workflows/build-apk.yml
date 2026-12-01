@@ -1,7 +1,5 @@
 name: Build Android APK
 
-# Запуск вручную: Actions → Build Android APK → Run workflow.
-# Каждая сборка публикуется как GitHub Release (тег vN), приложение само находит новый релиз.
 on:
   workflow_dispatch:
     inputs:
@@ -31,9 +29,6 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # Без постоянного ключа каждая сборка подписывается новым случайным ключом,
-      # и Android не ставит её поверх старой. Ключ создаётся при первой сборке,
-      # шифруется паролем из секрета KEYSTORE_PASS и хранится в репозитории (app/signing).
       - name: Signing key
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
@@ -77,17 +72,12 @@ jobs:
         working-directory: app
         run: npx cap add android
 
-      # Фоновая проверка замен при закрытом приложении (Background Runner): плагину нужна его библиотека движка
-      # в репозиториях Gradle. Папка android создаётся заново при каждой сборке, поэтому правим её здесь.
       - name: Background Runner for Android
         run: python3 app/patch-background-runner.py app/android/app/build.gradle
 
-      # Системная заставка Android по умолчанию показывает иконку на фоне, пока грузится сайт.
-      # Оставляем только однотонный фон: дальше сразу идёт анимация входа из самого сайта.
       - name: Plain native splash
         run: python3 app/patch-native-splash.py app/android/app/src/main/res/values/styles.xml
 
-      # versionCode должен расти с каждой сборкой, иначе Android не обновит приложение.
       - name: Set version
         working-directory: app/android/app
         run: |
@@ -100,8 +90,6 @@ jobs:
         continue-on-error: true
         run: npx capacitor-assets generate --android --assetPath assets
 
-      # Тематическая иконка Android 13+: система перекрашивает силуэт под обои и тему.
-      # Берём прозрачный силуэт (foreground) как монохромный слой адаптивной иконки.
       - name: Themed icon layer
         working-directory: app/android/app/src/main/res
         run: |

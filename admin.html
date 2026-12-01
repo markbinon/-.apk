@@ -40,8 +40,6 @@ $('pw').value = sessionStorage.getItem('pw') || '';
 const say = (s) => { $('msg').textContent = s; };
 const noticeSay = (s) => { $('noticeMsg').textContent = s; };
 
-// Читаем ответ как текст и только затем разбираем JSON: HTML-ошибки Vercel
-// показываются понятным сообщением вместо «JSON.parse unexpected character».
 async function readApiResponse(response) {
   const raw = await response.text();
   let data;
@@ -126,7 +124,6 @@ $('go').onclick = async () => {
   let totalRecognized = 0;
   let duplicates = 0;
   try {
-    // Отправляем изображения по одному: так не превышаем лимит размера одного запроса.
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       say(`Распознаю фотографию ${i + 1} из ${files.length}: ${file.name}`);
@@ -143,7 +140,6 @@ $('go').onclick = async () => {
         for (const row of rows) {
           const key = `${row.group}|${row.pair}|${row.sub || 0}`;
           if (combined.has(key)) duplicates++;
-          // При повторе одной и той же группы/пары/подгруппы используем результат последнего фото.
           combined.set(key, row);
         }
       } catch (e) {

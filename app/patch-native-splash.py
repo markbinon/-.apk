@@ -1,9 +1,7 @@
-"""Убирает иконку из системной заставки Android: остаётся однотонный фон.
-Дальше сразу идёт анимация входа из самого сайта. Запуск: python3 patch-native-splash.py path/to/styles.xml"""
 import re
 import sys
 
-BG = '#10070e'  # тот же цвет, что backgroundColor в capacitor.config.json
+BG = '#10070e'
 
 path = sys.argv[1]
 s = open(path, encoding='utf-8').read()

@@ -1,17 +1,14 @@
 const { authed } = require('./_store');
 
-// Название группы из таблицы -> id группы на сайте
 const GROUPS = {
   'мкск251': 'ksk-25-1', 'мкск252': 'ksk-25-2',
   'мбу251': 'bu-25-1', 'мбуп251': 'bup-25-1',
 
   'миспр251': 'ispr-25-1', 'миспр252': 'ispr-25-2', 'миспр253': 'ispr-25-3',
 
-  // мСПР 2 курс
   'мспр251': 'spr-25-1',
   'мспр252': 'spr-25-2',
 
-  // Fallback для кривого OCR: МС门P, МСnP, МCПP и т.п.
   'мср251': 'spr-25-1',
   'мср252': 'spr-25-2',
   'мсп251': 'spr-25-1',
@@ -19,15 +16,12 @@ const GROUPS = {
 
   'ммтоэ251': 'mtoe-25-1', 'ммтоэ252': 'mtoe-25-2',
 
-  // Fallback для OCR вида MMTO3-25-1
   'ммто3251': 'mtoe-25-1',
   'ммто3252': 'mtoe-25-2',
 
-  // мТМТ 2 курс
   'мтмт251': 'tmt-25-1',
   'мтмт252': 'tmt-25-2',
 
-  // Fallback, если потерялась одна буква Т
   'мтм251': 'tmt-25-1',
   'мтм252': 'tmt-25-2',
 
@@ -46,7 +40,6 @@ const GROUPS = {
   'мтмт263': 'tmt-26-3',
 };
 
-// латиница, похожая на кириллицу (ошибки распознавания) -> кириллица
 const LAT = {
   k: 'к',
   c: 'с',
@@ -82,12 +75,11 @@ const PROMPT = `В каждом поле пиши ТОЛЬКО итоговое 
 - Текст переноси точно как в таблице. Номера аудиторий, разбитые переносом строки ("21-" и "45а", "22-" и "211"), склей в одно значение ("21-45а", "22-211"). Название группы пиши с дефисами, как в таблице ("мТМТ-25-2").
 - Ничего не выдумывай, пустые ячейки — пустая строка.`;
 
-// Римские цифры и обычные числа -> 1..6
 const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6 };
 const pairNum = (x) => {
   const v = x.pair ?? x.pair_number ?? x.num ?? x.lesson ?? x['пара'] ?? x['№'];
   const str = String(v ?? '').trim().toLowerCase()
-    .replace(/[іl1]/g, (c) => (c === '1' ? '1' : 'i')) // кириллическая/латинская I, l -> i
+    .replace(/[іl1]/g, (c) => (c === '1' ? '1' : 'i'))
     .replace(/[vv]/g, 'v');
   const rm = str.match(/^[ivx]+$/);
   if (rm && ROMAN[str]) return ROMAN[str];
@@ -96,8 +88,6 @@ const pairNum = (x) => {
   return n >= 1 && n <= 6 ? n : 0;
 };
 
-// ---------- Справочник преподавателей (для исправления ошибок распознавания) ----------
-// Дополняйте список новыми фамилиями. Совпадение ищется по фамилии с допуском на 1–2 опечатки.
 const TEACHERS = [
   'Афанасьева Л.В.',
   'Борисова М.В.',
@@ -173,11 +163,9 @@ const splitTeacher = (t) => {
 };
 const TEACHER_INDEX = TEACHERS.map((full) => ({ full, ...splitTeacher(full) }));
 
-// Возвращает { value, warn }: исправленное ФИО или исходное с пометкой, если не узнали
 const FIO_RE = /[А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?\s+[А-ЯЁ]\.\s?[А-ЯЁ]\./g;
 const fixTeacher = (raw) => {
   let t = String(raw || '').trim();
-  // Модель иногда пишет в поле рассуждения вместо значения: берём последнее «Фамилия И.О.»
   if (t.length > 30 || /[?!]|извин|или |нет,/i.test(t)) {
     const all = t.match(FIO_RE);
     if (all) t = all[all.length - 1].replace(/\s+/g, ' ');
@@ -187,7 +175,7 @@ const fixTeacher = (raw) => {
   if (!r.sur) return { value: t };
   const exact = TEACHER_INDEX.filter((k) => k.sur === r.sur && (!r.ini || k.ini === r.ini));
   if (exact.length === 1) return { value: exact[0].full };
-  if (exact.length > 1) return { value: t }; // однофамильцы: оставляем как распознано
+  if (exact.length > 1) return { value: t };
   const maxD = r.sur.length >= 8 ? 2 : 1;
   const cand = TEACHER_INDEX
     .map((k) => ({ k, d: lev(r.sur, k.sur) }))
@@ -197,11 +185,8 @@ const fixTeacher = (raw) => {
   return { value: t, warn: `неизвестный преподаватель: ${t}` };
 };
 
-// Аудитория: чиним формат (тире, пробелы, похожие буквы), но номер НЕ подменяем по справочнику
 const fixRoom = (raw) => {
   raw = String(raw || '').trim().replace(/^ауд(итория|\.)?\s*/i, '');
-  // В поле попали рассуждения модели (а не просто номер): берём последний номер вида 21-45а.
-  // Обычные значения («Спортзал (21-001)», «п/г 1: 21-17 | п/г 2: 21-34») не трогаем.
   if (raw.length > 14 && /[?!]|извин|нет,|или |смотрим/i.test(raw)) {
     const all = raw.match(/\b\d{2}\s?-\s?\d{2,3}[а-яa-z]?(?![а-яa-z\d])/gi);
     if (all) raw = all[all.length - 1];
@@ -215,7 +200,7 @@ const fixRoom = (raw) => {
     const suf = m[3].toLowerCase().replace('a', 'а');
     return `${dig(m[1])}-${dig(m[2])}${suf}`;
   }
-  return text; // составные значения («Спортзал (21-001)», «п/г 1: … | п/г 2: …») оставляем как есть
+  return text;
 };
 
 const fixLesson = (l, warns, where) => {
@@ -225,7 +210,6 @@ const fixLesson = (l, warns, where) => {
   return { subject: String(l.subject || '').trim(), teacher: t.value, room: fixRoom(l.room) };
 };
 
-// ---------- Вызов модели ----------
 const ROW_SCHEMA = {
   type: 'object',
   properties: {
@@ -245,7 +229,6 @@ const extractJson = (text) => {
   return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
 };
 
-// Один запрос к выбранному провайдеру; structured=true включает режим «строго JSON» там, где он есть
 async function callModel(image, mt, extra, structured) {
   const prompt = extra ? `${PROMPT}\n${extra}` : PROMPT;
   if (process.env.OPENAI_API_KEY) {
@@ -301,8 +284,6 @@ async function callModel(image, mt, extra, structured) {
   return { ok: r.ok, status: r.status, error: data.error?.message || 'Ошибка API', text: (data.content || []).map((b) => b.text || '').join('') };
 }
 
-// До 3 попыток: при сбое сети/лимите (429, 5xx) — пауза и повтор; при плохом JSON — повтор с напоминанием;
-// если провайдер не принял режим «строго JSON» (400) — повтор без него.
 async function recognize(image, mt) {
   let structured = true, extra = '', lastErr = null, lastText = '';
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -335,10 +316,6 @@ module.exports = async (req, res) => {
   if (!Array.isArray(all)) all = Array.isArray(all?.rows) ? all.rows : [];
   all = all.filter((x) => x && typeof x === 'object');
 
-  // Номер пары в листе замен — объединённая ячейка (I, II, ...), цифра стоит по центру ячейки по высоте.
-  // Если модель оставила номер пустым, строка может быть и выше цифры (своей пары), и ниже неё.
-  // Поэтому пропуски между двумя известными номерами делим пополам: первая половина — к предыдущему
-  // номеру, вторая — к следующему (раньше всё отдавалось предыдущему, отсюда сдвиг на одну пару).
   const nums = all.map((x) => pairNum(x));
   const known_i = nums.map((n, i) => (n ? i : -1)).filter((i) => i >= 0);
   all.forEach((x, i) => {
@@ -348,7 +325,6 @@ module.exports = async (req, res) => {
     if (prev === undefined && next === undefined) { x._pair = 0; return; }
     if (prev === undefined) { x._pair = nums[next]; return; }
     if (next === undefined) { x._pair = nums[prev]; return; }
-    // номер строки внутри пропуска: ближе к prev — берём prev, ближе к next — next
     x._pair = (i - prev) <= (next - i) ? nums[prev] : nums[next];
   });
 
@@ -368,7 +344,6 @@ module.exports = async (req, res) => {
     })
     .filter((r) => r.pair > 0);
 
-  // sample — первые сырые элементы ответа модели, чтобы быстро увидеть, что пришло
   res.status(200).json({
     rows,
     total: all.length,
